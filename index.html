@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absen Long Format Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Poppins:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #2563eb;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Poppins', system_ui, sans-serif;
+        }
+
+        .app-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            font-weight: 600;
+            color: #1e40af;
+        }
+
+        .result-table {
+            font-size: 0.875rem;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-weight: 500;
+        }
+
+        .nav-active {
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div class="max-w-screen-xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white border-b">
+            <div class="max-w-screen-xl mx-auto px-6 py-5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-x-3">
+                        <div class="w-11 h-11 bg-blue-600 rounded-2xl flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-table text-white text-3xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-semibold text-slate-800 tracking-tight">Absen Converter</h1>
+                            <p class="text-sm text-slate-500 -mt-1">Wide → Long Format</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-x-2 text-sm">
+                        <div class="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-3xl flex items-center gap-x-2 text-xs font-medium">
+                            <i class="fa-solid fa-check-circle"></i>
+                            <span>Offline Ready</span>
+                        </div>
+                        <div class="text-xs px-3 py-1.5 bg-slate-100 text-slate-600 rounded-3xl font-medium">
+                            v1.0
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-screen-xl mx-auto px-6 pt-8">
+            
+            <!-- Info Card -->
+            <div class="bg-white border border-slate-200 rounded-3xl p-5 mb-6 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-9 h-9 bg-blue-100 text-blue-600 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5">
+                        <i class="fa-solid fa-info text-lg"></i>
+                    </div>
+                    <div class="text-sm">
+                        <p class="font-medium text-slate-700">Tool ini mengubah data absen dari format lebar (per hari per kolom) menjadi format panjang (satu baris = satu tanggal).</p>
+                        <p class="text-slate-500 mt-1 text-xs">Cocok untuk keperluan payroll, analisis kehadiran, dan pengolahan data HR.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="section-header text-xl">1. Upload File Absen</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">File Excel (.xlsx) dari sistem absen</p>
+                    </div>
+                </div>
+                
+                <div id="upload-area" 
+                     class="border-2 border-dashed border-slate-300 hover:border-blue-400 transition-colors rounded-3xl p-8 text-center cursor-pointer bg-slate-50">
+                    <input type="file" id="file-input" accept=".xlsx,.xls" class="hidden">
+                    
+                    <div id="upload-placeholder">
+                        <i class="fa-solid fa-cloud-upload-alt text-5xl text-slate-300 mb-3"></i>
+                        <p class="font-medium text-slate-600">Klik atau drag &amp; drop file Excel di sini</p>
+                        <p class="text-xs text-slate-400 mt-1">Mendukung file hasil export dari sistem absen</p>
+                    </div>
+                    
+                    <div id="file-info" class="hidden">
+                        <div class="flex items-center justify-center gap-x-3">
+                            <div class="w-10 h-10 bg-emerald-100 rounded-2xl flex items-center justify-center">
+                                <i class="fa-solid fa-file-excel text-emerald-600 text-2xl"></i>
+                            </div>
+                            <div class="text-left">
+                                <p id="file-name" class="font-semibold text-emerald-700"></p>
+                                <p id="file-size" class="text-xs text-emerald-600"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Options -->
+            <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm mb-6">
+                <h2 class="section-header text-xl mb-4">2. Pengaturan Konversi</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    
+                    <!-- Bulan -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Bulan</label>
+                        <select id="bulan" class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                            <option value="1">Januari</option>
+                            <option value="2">Februari</option>
+                            <option value="3">Maret</option>
+                            <option value="4">April</option>
+                            <option value="5" selected>Mei</option>
+                            <option value="6">Juni</option>
+                            <option value="7">Juli</option>
+                            <option value="8">Agustus</option>
+                            <option value="9">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                    </div>
+
+                    <!-- Tahun -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Tahun</label>
+                        <input type="number" id="tahun" value="2026" class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <!-- Date Range -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Periode Tanggal</label>
+                        <select id="date-range" class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                            <option value="full">Full Bulan (1 - 31)</option>
+                            <option value="custom">Pilih Tanggal Manual</option>
+                        </select>
+                    </div>
+                    
+                    <div id="custom-date-container" class="hidden md:col-span-2 grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1.5">Tanggal Mulai</label>
+                            <input type="number" id="start-day" value="1" min="1" max="31" 
+                                   class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1.5">Tanggal Akhir</label>
+                            <input type="number" id="end-day" value="31" min="1" max="31" 
+                                   class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                        </div>
+                    </div>
+                    
+                    <!-- Include Jabatan -->
+                    <div class="flex items-end">
+                        <label class="flex items-center gap-x-2 cursor-pointer">
+                            <input type="checkbox" id="include-jabatan" checked class="w-4 h-4 accent-blue-600">
+                            <span class="text-sm font-medium text-slate-600">Sertakan kolom JABATAN</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="flex justify-center mb-8">
+                <button onclick="convertToLongFormat()"
+                        class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 transition-all active:scale-[0.985] text-white font-semibold rounded-3xl flex items-center gap-x-3 shadow-lg shadow-blue-200 text-sm">
+                    <i class="fa-solid fa-magic mr-2"></i>
+                    <span>Konversi ke Long Format</span>
+                </button>
+            </div>
+
+            <!-- Result Section -->
+            <div id="result-section" class="hidden">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <div>
+                        <h2 class="section-header text-xl">Hasil Konversi</h2>
+                        <p id="result-summary" class="text-sm text-slate-500"></p>
+                    </div>
+                    
+                    <button onclick="downloadResult()"
+                            class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-3xl flex items-center gap-x-2 transition-all">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download Excel</span>
+                    </button>
+                </div>
+                
+                <!-- Preview Table -->
+                <div class="bg-white border border-slate-200 rounded-3xl p-1 shadow-sm overflow-hidden">
+                    <div class="overflow-auto max-h-[420px]">
+                        <table class="w-full text-sm result-table">
+                            <thead class="bg-slate-100 sticky top-0">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-semibold text-slate-600">ID</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-slate-600">NAMA</th>
+                                    <th id="jabatan-header" class="px-4 py-3 text-left font-semibold text-slate-600">JABATAN</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-slate-600">TANGGAL</th>
+                                    <th class="px-4 py-3 text-center font-semibold text-slate-600">ABSENSI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-body" class="divide-y text-slate-700">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <div class="h-8"></div>
+
+        <!-- Credit -->
+        <div class="text-center text-xs text-slate-400 pb-6">
+            Dibuat Oleh : <span class="font-medium text-slate-500">Aditya Aslami Perdiansyah</span>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#2563eb');
+        }
+        
+        let originalData = [];
+        let convertedData = [];
+        let fileName = '';
+        
+        // File upload handling
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const fileInfo = document.getElementById('file-info');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('border-blue-400', 'bg-blue-50');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('border-blue-400', 'bg-blue-50');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('border-blue-400', 'bg-blue-50');
+            const file = e.dataTransfer.files[0];
+            handleFile(file);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+        
+        function handleFile(file) {
+            if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+                alert('Hanya file Excel (.xlsx / .xls) yang didukung!');
+                return;
+            }
+            
+            fileName = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // Ambil sheet pertama (bisa diubah jika perlu)
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    // Parse ke JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                    
+                    originalData = jsonData;
+                    
+                    // Tampilkan info file
+                    uploadPlaceholder.classList.add('hidden');
+                    fileInfo.classList.remove('hidden');
+                    
+                    document.getElementById('file-name').textContent = file.name;
+                    document.getElementById('file-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+                    
+                } catch (error) {
+                    alert('Gagal membaca file. Pastikan file Excel valid.');
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // Toggle custom date inputs
+        document.getElementById('date-range').addEventListener('change', function() {
+            const customContainer = document.getElementById('custom-date-container');
+            if (this.value === 'custom') {
+                customContainer.classList.remove('hidden');
+                customContainer.classList.add('grid');
+            } else {
+                customContainer.classList.add('hidden');
+            }
+        });
+        
+        // Main conversion function
+        function convertToLongFormat() {
+            if (!originalData || originalData.length === 0) {
+                alert('Silakan upload file Excel terlebih dahulu!');
+                return;
+            }
+            
+            const dateRange = document.getElementById('date-range').value;
+            const includeJabatan = document.getElementById('include-jabatan').checked;
+            
+            let startDay = 1;
+            let endDay = 31;
+            
+            if (dateRange === 'custom') {
+                startDay = parseInt(document.getElementById('start-day').value) || 1;
+                endDay = parseInt(document.getElementById('end-day').value) || 31;
+            }
+            
+            convertedData = [];
+            
+            // Asumsi struktur:
+            // Baris 0-3: Header
+            // Baris 4 dst: Data karyawan
+            // Kolom 1: ID
+            // Kolom 2: NAMA
+            // Kolom 3: JABATAN
+            // Kolom 5 - 35: Tanggal 1 sampai 31
+            
+            for (let i = 4; i < originalData.length; i++) {
+                const row = originalData[i];
+                
+                const id = row[1] ? String(row[1]).trim() : '';
+                const nama = row[2] ? String(row[2]).trim() : '';
+                const jabatan = row[3] ? String(row[3]).trim() : '';
+                
+                // Lewati baris kosong atau section header
+                if (!id || !nama || id === '' || nama === '') continue;
+                
+                // Ambil nilai bulan dan tahun dari form
+                const bulan = parseInt(document.getElementById('bulan').value);
+                const tahun = parseInt(document.getElementById('tahun').value) || 2026;
+
+                for (let day = startDay; day <= endDay; day++) {
+                    const colIndex = 4 + day; // Kolom untuk tanggal tersebut
+                    let status = row[colIndex];
+                    
+                    if (status !== undefined && status !== null && String(status).trim() !== '') {
+                        status = String(status).trim().toUpperCase();
+                        
+                        const record = {
+                            ID: id,
+                            NAMA: nama,
+                            TANGGAL: `${bulan}/${day}/${tahun}`,
+                            ABSENSI: status
+                        };
+                        
+                        if (includeJabatan) {
+                            record.JABATAN = jabatan;
+                        }
+                        
+                        convertedData.push(record);
+                    }
+                }
+            }
+            
+            if (convertedData.length === 0) {
+                alert('Tidak ada data yang berhasil dikonversi. Periksa struktur file Excel Anda.');
+                return;
+            }
+            
+            // Tampilkan hasil
+            showResult(includeJabatan);
+        }
+        
+        function showResult(includeJabatan) {
+            const resultSection = document.getElementById('result-section');
+            const previewBody = document.getElementById('preview-body');
+            const summary = document.getElementById('result-summary');
+            const jabatanHeader = document.getElementById('jabatan-header');
+            
+            resultSection.classList.remove('hidden');
+            
+            // Update summary
+            summary.innerHTML = `Berhasil mengonversi <strong>${convertedData.length}</strong> baris data dari <strong>${new Set(convertedData.map(r => r.ID)).size}</strong> karyawan.`;
+            
+            // Toggle Jabatan column
+            if (includeJabatan) {
+                jabatanHeader.style.display = '';
+            } else {
+                jabatanHeader.style.display = 'none';
+            }
+            
+            // Tampilkan preview (max 15 baris)
+            previewBody.innerHTML = '';
+            
+            const previewData = convertedData.slice(0, 15);
+            
+            previewData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                
+                let html = `
+                    <td class="px-4 py-2.5 font-mono text-xs text-slate-500">${row.ID}</td>
+                    <td class="px-4 py-2.5 font-medium">${row.NAMA}</td>
+                `;
+                
+                if (includeJabatan) {
+                    html += `<td class="px-4 py-2.5 text-slate-600">${row.JABATAN || '-'}</td>`;
+                }
+                
+                html += `
+                    <td class="px-4 py-2.5 text-slate-600">${row.TANGGAL}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        <span class="status-badge ${getStatusColor(row.ABSENSI)}">${row.ABSENSI}</span>
+                    </td>
+                `;
+                
+                tr.innerHTML = html;
+                previewBody.appendChild(tr);
+            });
+            
+            // Scroll ke hasil
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        function getStatusColor(status) {
+            if (['H', 'HADIR'].includes(status)) return 'bg-emerald-100 text-emerald-700';
+            if (['A', 'ALPA'].includes(status)) return 'bg-red-100 text-red-700';
+            if (['OFF', 'LIBUR'].includes(status)) return 'bg-slate-200 text-slate-600';
+            if (['DL', 'DINAS LUAR'].includes(status)) return 'bg-amber-100 text-amber-700';
+            if (['C', 'CUTI'].includes(status)) return 'bg-violet-100 text-violet-700';
+            if (['S', 'SAKIT'].includes(status)) return 'bg-orange-100 text-orange-700';
+            return 'bg-blue-100 text-blue-700';
+        }
+        
+        function downloadResult() {
+            if (!convertedData || convertedData.length === 0) {
+                alert('Tidak ada data untuk diunduh!');
+                return;
+            }
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(convertedData);
+            
+            // Auto width
+            const colWidths = [
+                { wch: 12 }, // ID
+                { wch: 28 }, // NAMA
+                { wch: 20 }, // JABATAN (jika ada)
+                { wch: 14 }, // TANGGAL
+                { wch: 10 }  // ABSENSI
+            ];
+            
+            ws['!cols'] = colWidths;
+            
+            XLSX.utils.book_append_sheet(wb, ws, "Absen Long Format");
+            
+            const outputName = fileName.replace('.xlsx', '').replace('.xls', '') + '_Long_Format.xlsx';
+            XLSX.writeFile(wb, outputName);
+        }
+        
+        // Initialize
+        function init() {
+            initializeTailwind();
+            
+            // Default: hide custom date
+            document.getElementById('custom-date-container').classList.add('hidden');
+            
+            // Demo info (optional)
+            console.log('%c[Absen Converter] Aplikasi siap digunakan.', 'color:#64748b');
+        }
+        
+        window.onload = init;
+    </script>
+</body>
+</html>
